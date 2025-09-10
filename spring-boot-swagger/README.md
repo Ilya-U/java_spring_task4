@@ -37,7 +37,7 @@
 java -jar target/postman-demo-0.0.1-SNAPSHOT.jar --server.port=8085 --app.access-token=demo-token
 ```
 
-> Для Windows используйте ./mwnw.cmd
+> Для Windows используйте ./mvnw.cmd
 
 ### Вариант B: IntelliJ IDEA
 
