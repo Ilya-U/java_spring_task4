@@ -1,0 +1,13 @@
+server:
+  port: 8085
+
+app:
+  access-token: demo-token
+
+springdoc:
+  swagger-ui:
+    path: /docs
+    disable-swagger-default-url: true
+  api-docs:
+    path: /api-docs
+  packages-to-scan: dev.sendel.postmandemo.web

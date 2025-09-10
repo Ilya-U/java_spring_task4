@@ -1,0 +1,7 @@
+server:
+  port: 8089
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
