@@ -1,0 +1,22 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>«Кофейный Тренажёр» — Yandex OAuth</title>
+    <link rel="stylesheet" href="/css/main.css"/>
+</head>
+<body>
+<div class="container">
+    <h1>«Кофейный Тренажёр»</h1>
+    <p>Демо входа через <strong>Yandex</strong> (Spring Boot 3 + OAuth2 Client).</p>
+    <p><a class="btn" href="/oauth2/authorization/yandex">Войти через Yandex</a></p>
+    <p><a class="btn" href="/profile">Посмотреть свой профиль</a></p>
+    <hr/>
+    <form th:action="@{/logout}" method="post" style="display:inline">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit" class="btn">Выйти</button>
+    </form>
+</div>
+
+</body>
+</html>

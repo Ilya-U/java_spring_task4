@@ -1,0 +1,26 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Профиль</title>
+    <link rel="stylesheet" href="/css/main.css"/>
+</head>
+<body>
+<div class="container">
+    <h2 th:text="'Здравствуйте, ' + (${name} != null ? ${name} : 'пользователь') + '!'"></h2>
+    <img th:if="${photo}" th:src="${photo}" alt="avatar" style="border-radius:8px"/>
+    <h3>Атрибуты профиля Yandex:</h3>
+    <ul>
+        <li th:each="e : ${attrs}">
+            <strong th:text="${e.key}"></strong>: <span th:text="${e.value}"></span>
+        </li>
+    </ul>
+    <p>
+    <form th:action="@{/logout}" method="post" style="display:inline">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit">Выйти</button>
+    </form>
+    </p>
+</div>
+</body>
+</html>
