@@ -6,12 +6,14 @@ import com.example.moviereviews.domain.User;
 import com.example.moviereviews.dto.ReviewDto;
 import com.example.moviereviews.dto.requests.CreateReviewRequest;
 import com.example.moviereviews.dto.requests.UpdateReviewRequest;
+import com.example.moviereviews.exception.ConflictException;
 import com.example.moviereviews.exception.NotFoundException;
 import com.example.moviereviews.repository.MovieRepository;
 import com.example.moviereviews.repository.ReviewRepository;
 import com.example.moviereviews.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -50,8 +52,9 @@ class ReviewServiceTest {
         user.setId(userId);
         user.setUsername("alice");
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(reviewRepository.existsByMovieAndUser(movie, user)).thenReturn(false);
 
-        when(reviewRepository.save(any(Review.class))).thenAnswer(inv -> {
+        when(reviewRepository.saveAndFlush(any(Review.class))).thenAnswer(inv -> {
             Review r = inv.getArgument(0);
             r.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
             r.setCreatedAt(OffsetDateTime.now());
@@ -69,7 +72,52 @@ class ReviewServiceTest {
         assertThat(dto.getMovieId()).isEqualTo(movieId);
         assertThat(dto.getUserId()).isEqualTo(userId);
         assertThat(dto.getRating()).isEqualTo(9);
-        verify(reviewRepository).save(any(Review.class));
+        verify(reviewRepository).saveAndFlush(any(Review.class));
+    }
+
+    @Test
+    void create_duplicateReview_throwsConflict() {
+        Movie movie = new Movie();
+        movie.setId(movieId);
+        User user = new User();
+        user.setId(userId);
+        user.setUsername("alice");
+        when(movieRepository.findById(movieId)).thenReturn(Optional.of(movie));
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(reviewRepository.existsByMovieAndUser(movie, user)).thenReturn(true);
+
+        CreateReviewRequest req = new CreateReviewRequest();
+        req.setMovieId(movieId);
+        req.setRating(9);
+        req.setText("Second review");
+
+        assertThatThrownBy(() -> service.create("alice", req))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already exists");
+        verify(reviewRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void create_databaseUniqueViolation_throwsConflict() {
+        Movie movie = new Movie();
+        movie.setId(movieId);
+        User user = new User();
+        user.setId(userId);
+        user.setUsername("alice");
+        when(movieRepository.findById(movieId)).thenReturn(Optional.of(movie));
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(reviewRepository.existsByMovieAndUser(movie, user)).thenReturn(false);
+        when(reviewRepository.saveAndFlush(any(Review.class)))
+                .thenThrow(new DataIntegrityViolationException("uq_reviews_movie_user"));
+
+        CreateReviewRequest req = new CreateReviewRequest();
+        req.setMovieId(movieId);
+        req.setRating(9);
+        req.setText("Concurrent duplicate");
+
+        assertThatThrownBy(() -> service.create("alice", req))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already exists");
     }
 
     @Test

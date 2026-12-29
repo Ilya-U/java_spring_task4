@@ -6,6 +6,7 @@ import com.example.moviereviews.domain.User;
 import com.example.moviereviews.dto.ReviewDto;
 import com.example.moviereviews.dto.requests.CreateReviewRequest;
 import com.example.moviereviews.dto.requests.UpdateReviewRequest;
+import com.example.moviereviews.exception.ConflictException;
 import com.example.moviereviews.exception.NotFoundException;
 import com.example.moviereviews.mapper.ReviewMapper;
 import com.example.moviereviews.repository.MovieRepository;
@@ -13,6 +14,7 @@ import com.example.moviereviews.repository.ReviewRepository;
 import com.example.moviereviews.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,13 +54,22 @@ public class ReviewService {
                 .orElseThrow(() -> new NotFoundException("Movie not found: " + req.getMovieId()));
         User user = users.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("User not found: " + username));
+        if (reviews.existsByMovieAndUser(movie, user)) {
+            throw new ConflictException("Review already exists for user " + username
+                    + " and movie " + req.getMovieId());
+        }
 
         Review r = new Review();
         r.setMovie(movie);
         r.setUser(user);
         r.setRating(req.getRating());
         r.setText(req.getText());
-        return ReviewMapper.toDto(reviews.save(r));
+        try {
+            return ReviewMapper.toDto(reviews.saveAndFlush(r));
+        } catch (DataIntegrityViolationException ex) {
+            throw new ConflictException("Review already exists for user " + username
+                    + " and movie " + req.getMovieId());
+        }
     }
 
     @Transactional

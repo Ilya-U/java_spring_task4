@@ -3,7 +3,9 @@ package com.example.moviereviews.controller;
 import com.example.moviereviews.domain.Review;
 import com.example.moviereviews.domain.User;
 import com.example.moviereviews.dto.ReviewDto;
+import com.example.moviereviews.dto.requests.CreateReviewRequest;
 import com.example.moviereviews.dto.requests.UpdateReviewRequest;
+import com.example.moviereviews.exception.ConflictException;
 import com.example.moviereviews.repository.ReviewRepository;
 import com.example.moviereviews.security.JwtService;
 import com.example.moviereviews.security.ReviewSecurity;
@@ -28,6 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -111,6 +114,21 @@ class ReviewOwnershipSecurityTest {
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(reviewService);
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "USER")
+    void duplicateReviewReturnsConflict() throws Exception {
+        when(reviewService.create(eq("alice"), any(CreateReviewRequest.class)))
+                .thenThrow(new ConflictException("Review already exists for user alice and movie aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+
+        mvc.perform(post("/api/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"movieId\":\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\"rating\":9,\"text\":\"again\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"))
+                .andExpect(jsonPath("$.message").value(
+                        "Review already exists for user alice and movie aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
     }
 
     private Review reviewOwnedBy(String username) {

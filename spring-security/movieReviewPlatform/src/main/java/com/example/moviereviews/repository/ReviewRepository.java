@@ -12,4 +12,5 @@ import java.util.UUID;
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
     Page<Review> findByMovie(Movie movie, Pageable pageable);
     Page<Review> findByUser(User user, Pageable pageable);
+    boolean existsByMovieAndUser(Movie movie, User user);
 }
