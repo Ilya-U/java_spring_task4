@@ -40,6 +40,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid username or password", req);
     }
 
+    @ExceptionHandler(InvalidCurrentPasswordException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidCurrentPassword(
+            InvalidCurrentPasswordException ex, HttpServletRequest req) {
+        return error(HttpStatus.UNAUTHORIZED, "INVALID_CURRENT_PASSWORD", ex.getMessage(), req);
+    }
+
     private ResponseEntity<Map<String, Object>> error(HttpStatus status, String code, String message,
                                                        HttpServletRequest req) {
         Map<String, Object> body = new LinkedHashMap<>();

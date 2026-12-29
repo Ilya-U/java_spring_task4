@@ -1,12 +1,14 @@
 package com.example.moviereviews.controller;
 
 import com.example.moviereviews.domain.User;
+import com.example.moviereviews.dto.requests.ChangePasswordRequest;
 import com.example.moviereviews.dto.requests.RegisterUserRequest;
 import com.example.moviereviews.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -35,5 +37,13 @@ public class UserController {
                         "displayName", u.getDisplayName(),
                         "createdAt", u.getCreatedAt()
                 ));
+    }
+
+    @PutMapping("/me/password")
+    @Operation(summary = "Change the authenticated user's password")
+    public ResponseEntity<Void> changePassword(Authentication authentication,
+                                               @RequestBody ChangePasswordRequest req) {
+        userService.changePassword(authentication.getName(), req);
+        return ResponseEntity.noContent().build();
     }
 }
