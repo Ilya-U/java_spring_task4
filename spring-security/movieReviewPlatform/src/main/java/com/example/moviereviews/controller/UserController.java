@@ -24,7 +24,7 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    @Operation(summary = "Register a user (no auth yet)")
+    @Operation(summary = "Register a user with the USER role")
     public ResponseEntity<?> register(@RequestBody RegisterUserRequest req) {
         User u = userService.register(req);
         return ResponseEntity

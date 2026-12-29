@@ -1,17 +1,18 @@
 package com.example.moviereviews.controller;
 
-import com.example.moviereviews.config.CurrentUserProvider;
 import com.example.moviereviews.dto.ReviewDto;
 import com.example.moviereviews.dto.requests.CreateReviewRequest;
 import com.example.moviereviews.dto.requests.UpdateReviewRequest;
 import com.example.moviereviews.service.ReviewService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -22,11 +23,9 @@ import java.util.UUID;
 public class ReviewController {
 
     private final ReviewService reviewService;
-    private final CurrentUserProvider currentUser;
 
-    public ReviewController(ReviewService reviewService, CurrentUserProvider currentUser) {
+    public ReviewController(ReviewService reviewService) {
         this.reviewService = reviewService;
-        this.currentUser = currentUser;
     }
 
     @GetMapping("/api/movies/{movieId}/reviews")
@@ -42,30 +41,27 @@ public class ReviewController {
     }
 
     @PostMapping("/api/reviews")
-    @Operation(summary = "Create a review",
-            description = "Demo ownership uses the X-User-Id header (UUID). When omitted, defaults to Alice.")
-    public ResponseEntity<ReviewDto> create(
-            @Parameter(description = "Optional current user id (temporary demo). Will be replaced by Security.")
-            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
-            @RequestBody CreateReviewRequest req) {
-        UUID userId = currentUser.getCurrentUserId();
-        ReviewDto dto = reviewService.create(userId, req);
+    @Operation(summary = "Create a review for the authenticated user")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<ReviewDto> create(Authentication authentication,
+                                            @RequestBody CreateReviewRequest req) {
+        ReviewDto dto = reviewService.create(authentication.getName(), req);
         return ResponseEntity.status(HttpStatus.CREATED).body(dto);
     }
 
     @PutMapping("/api/reviews/{id}")
     @Operation(summary = "Update a review (owner only)")
-    public ReviewDto update(@PathVariable UUID id,
+    @PreAuthorize("@reviewSecurity.isOwner(#id, authentication.name)")
+    public ReviewDto update(@P("id") @PathVariable UUID id,
                             @RequestBody UpdateReviewRequest req) {
-        UUID userId = currentUser.getCurrentUserId();
-        return reviewService.update(userId, id, req);
+        return reviewService.update(id, req);
     }
 
     @DeleteMapping("/api/reviews/{id}")
-    @Operation(summary = "Delete a review (owner only)")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        UUID userId = currentUser.getCurrentUserId();
-        reviewService.delete(userId, id);
+    @Operation(summary = "Delete a review (owner or admin)")
+    @PreAuthorize("hasRole('ADMIN') or @reviewSecurity.isOwner(#id, authentication.name)")
+    public ResponseEntity<Void> delete(@P("id") @PathVariable UUID id) {
+        reviewService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }

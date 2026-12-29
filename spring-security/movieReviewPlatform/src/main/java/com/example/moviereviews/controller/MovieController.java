@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -39,6 +40,7 @@ public class MovieController {
 
     @PostMapping
     @Operation(summary = "Create a movie")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<MovieDto> create(@RequestBody CreateMovieRequest req) {
         MovieDto dto = movieService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(dto);
@@ -46,12 +48,14 @@ public class MovieController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Update a movie")
+    @PreAuthorize("hasRole('ADMIN')")
     public MovieDto update(@PathVariable UUID id, @RequestBody UpdateMovieRequest req) {
         return movieService.update(id, req);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a movie")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         movieService.delete(id);
         return ResponseEntity.noContent().build();

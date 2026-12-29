@@ -6,7 +6,6 @@ import com.example.moviereviews.domain.User;
 import com.example.moviereviews.dto.ReviewDto;
 import com.example.moviereviews.dto.requests.CreateReviewRequest;
 import com.example.moviereviews.dto.requests.UpdateReviewRequest;
-import com.example.moviereviews.exception.ForbiddenException;
 import com.example.moviereviews.exception.NotFoundException;
 import com.example.moviereviews.mapper.ReviewMapper;
 import com.example.moviereviews.repository.MovieRepository;
@@ -45,14 +44,14 @@ public class ReviewService {
     }
 
     @Transactional
-    public ReviewDto create(UUID currentUserId, CreateReviewRequest req) {
+    public ReviewDto create(String username, CreateReviewRequest req) {
         validate(req.getMovieId() != null, "movieId is required");
         validate(req.getRating() != null && req.getRating() >= 1 && req.getRating() <= 10, "rating must be 1..10");
 
         Movie movie = movies.findById(req.getMovieId())
                 .orElseThrow(() -> new NotFoundException("Movie not found: " + req.getMovieId()));
-        User user = users.findById(currentUserId)
-                .orElseThrow(() -> new NotFoundException("User not found: " + currentUserId));
+        User user = users.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("User not found: " + username));
 
         Review r = new Review();
         r.setMovie(movie);
@@ -63,11 +62,8 @@ public class ReviewService {
     }
 
     @Transactional
-    public ReviewDto update(UUID currentUserId, UUID reviewId, UpdateReviewRequest req) {
+    public ReviewDto update(UUID reviewId, UpdateReviewRequest req) {
         Review r = reviews.findById(reviewId).orElseThrow(() -> new NotFoundException("Review not found: " + reviewId));
-        if (!r.getUser().getId().equals(currentUserId)) {
-            throw new ForbiddenException("You do not own this review");
-        }
         if (req.getRating() != null) {
             validate(req.getRating() >= 1 && req.getRating() <= 10, "rating must be 1..10");
             r.setRating(req.getRating());
@@ -79,11 +75,8 @@ public class ReviewService {
     }
 
     @Transactional
-    public void delete(UUID currentUserId, UUID reviewId) {
+    public void delete(UUID reviewId) {
         Review r = reviews.findById(reviewId).orElseThrow(() -> new NotFoundException("Review not found: " + reviewId));
-        if (!r.getUser().getId().equals(currentUserId)) {
-            throw new ForbiddenException("You do not own this review");
-        }
         reviews.deleteById(reviewId);
     }
 
